@@ -1,6 +1,6 @@
 /*
  *
- * Copyright © 2024 Applause App Quality, Inc.
+ * Copyright © 2024-2026 Applause App Quality, Inc.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -129,7 +129,9 @@ public final class SessionHandler implements IApplauseReporter {
                     record.getTestResultId(),
                     params.getStatus(),
                     params.getFailureReason(),
-                    params.getProviderSessionIds()))
+                    params.getProviderSessionIds(),
+                    params.getTestRailStatus(),
+                    params.getTestRailDefects()))
             .join();
     if (!response.isSuccessful()) {
       throw new RuntimeException(

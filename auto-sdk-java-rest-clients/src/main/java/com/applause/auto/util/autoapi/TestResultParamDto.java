@@ -1,6 +1,6 @@
 /*
  *
- * Copyright © 2024 Applause App Quality, Inc.
+ * Copyright © 2024-2026 Applause App Quality, Inc.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -36,4 +36,10 @@ public class TestResultParamDto {
 
   /** A set of provider session ids from the test result */
   private Set<String> providerSessionGuids;
+
+  /** optional TestRail status name or label to report instead of the default for a FAILED test */
+  private String testRailStatus;
+
+  /** optional comma-separated defect ids to report to TestRail with a FAILED test */
+  private String testRailDefects;
 }

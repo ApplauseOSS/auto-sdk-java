@@ -1,6 +1,6 @@
 /*
  *
- * Copyright © 2024 Applause App Quality, Inc.
+ * Copyright © 2024-2026 Applause App Quality, Inc.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -32,6 +32,8 @@ import lombok.RequiredArgsConstructor;
 public class ApplauseResultSubmission {
   private final @NonNull TestResultEndStatus status;
   private @Nullable String failureReason;
+  private @Nullable String testRailStatus;
+  private @Nullable String testRailDefects;
   private final @NonNull Set<String> providerSessionIds = new HashSet<>();
 
   /**
