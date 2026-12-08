@@ -1,6 +1,6 @@
 /*
  *
- * Copyright © 2024 Applause App Quality, Inc.
+ * Copyright © 2024-2026 Applause App Quality, Inc.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -19,6 +19,7 @@ package com.applause.auto.testng.listeners;
 
 import com.applause.auto.config.TestRailConfigBean;
 import com.applause.auto.config.TestRailConfigurationManager;
+import com.applause.auto.exceptions.TestRailStatusException;
 import com.applause.auto.helpers.ApplauseConfigHelper;
 import com.applause.auto.testng.TestRailConfigBeanMapper;
 import com.applause.auto.testng.testidentification.TestCaseIds;
@@ -57,8 +58,17 @@ public enum SuiteListenerTestRailUploader {
     if (Objects.isNull(testRailCaseId)) {
       return null;
     }
+    // Only a failure can carry a TestRail status override
+    final var statusException =
+        TestResultStatus.FAILED == status
+            ? TestRailStatusException.find(testResult.getThrowable())
+            : Optional.<TestRailStatusException>empty();
     return new TestRailResultUploader.UploadResultDto(
-        testRailCaseId, status, buildResultComment(testResult, status, assetLinks));
+        testRailCaseId,
+        status,
+        buildResultComment(testResult, status, assetLinks),
+        statusException.map(TestRailStatusException::getTestRailStatus).orElse(null),
+        statusException.map(TestRailStatusException::getDefects).orElse(null));
   }
 
   /**
@@ -132,7 +142,9 @@ public enum SuiteListenerTestRailUploader {
                 .map(TestRunAssetLinksDto::getTestRunId)
                 .map(Object::toString)
                 .orElse("[unavailable]"))
-        .append(TEST_RAIL_COMMENT_SECTION_SEPARATOR);
+        .append(TEST_RAIL_COMMENT_SECTION_SEPARATOR)
+        // Only present for a failure thrown as a TestRailStatusException
+        .append(buildClassificationComment(testResult));
     final Long testResultId = (Long) testResult.getAttribute("testResultId");
     final var testResultAssetLinks =
         Optional.ofNullable(assetLinks)
@@ -178,6 +190,31 @@ public enum SuiteListenerTestRailUploader {
     }
 
     return sb.toString();
+  }
+
+  // Builds the TestRail classification section for a failure thrown as a TestRailStatusException,
+  // or an empty string if there isn't one
+  static String buildClassificationComment(@NonNull final ITestResult testResult) {
+    if (ITestResult.FAILURE != testResult.getStatus()) {
+      return "";
+    }
+    final var statusException = TestRailStatusException.find(testResult.getThrowable());
+    if (statusException.isEmpty()) {
+      return "";
+    }
+    final String testRailStatus = statusException.get().getTestRailStatus();
+    final String defects = statusException.get().getDefects();
+    if (Objects.isNull(testRailStatus) && Objects.isNull(defects)) {
+      return "";
+    }
+    final StringBuilder sb = new StringBuilder("## TESTRAIL CLASSIFICATION\n");
+    if (Objects.nonNull(testRailStatus)) {
+      sb.append("Status: ").append(testRailStatus).append('\n');
+    }
+    if (Objects.nonNull(defects)) {
+      sb.append("Defects: ").append(defects).append('\n');
+    }
+    return sb.append(TEST_RAIL_COMMENT_SECTION_SEPARATOR).toString();
   }
 
   // Builds an embedded comment string for a given asset with a given name
